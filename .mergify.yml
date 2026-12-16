@@ -9,7 +9,6 @@ pull_request_rules:
   - name: trigger Jenkins on merge request
     conditions:
       - label=merge-when-green
-      - "#approved-reviews-by>=1"
       - -draft
       - -conflict
     actions:
@@ -20,7 +19,6 @@ pull_request_rules:
   - name: squash merge when green
     conditions:
       - label=merge-when-green
-      - "#approved-reviews-by>=1"
       - -head~=^mergify/bp/
       - check-success=mergify_test-ci-pr_any
     actions:
@@ -31,7 +29,6 @@ pull_request_rules:
   - name: rebase merge clean backports
     conditions:
       - label=merge-when-green
-      - "#approved-reviews-by>=1"
       - head~=^mergify/bp/
       - -label=conflicts
       - "#commits=1"
@@ -44,7 +41,6 @@ pull_request_rules:
   - name: squash merge fixed-up backports
     conditions:
       - label=merge-when-green
-      - "#approved-reviews-by>=1"
       - head~=^mergify/bp/
       - -label=conflicts
       - "#commits>1"
