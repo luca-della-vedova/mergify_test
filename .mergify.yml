@@ -1,0 +1,66 @@
+# Copy to the root of the TEST repository as .mergify.yml.
+# Untested sketch: validate it in Mergify's config editor before relying on it.
+#
+# The Jenkins check is named after the job: mergify_test-ci-pr_any.
+# Mark it as a required status check in the test repo's branch protection.
+
+pull_request_rules:
+  # 1. Maintainer labelled an approved PR: ask Jenkins to run.
+  - name: trigger Jenkins on merge request
+    conditions:
+      - label=merge-when-green
+      - "#approved-reviews-by>=1"
+      - -draft
+      - -conflict
+    actions:
+      comment:
+        message: "run tests"
+
+  # 2. Normal PRs: squash when green.
+  - name: squash merge when green
+    conditions:
+      - label=merge-when-green
+      - "#approved-reviews-by>=1"
+      - -head~=^mergify/bp/
+      - check-success=mergify_test-ci-pr_any
+    actions:
+      merge:
+        method: squash
+
+  # 3. Clean backports: rebase when green.
+  - name: rebase merge clean backports
+    conditions:
+      - label=merge-when-green
+      - "#approved-reviews-by>=1"
+      - head~=^mergify/bp/
+      - -label=conflicts
+      - "#commits=1"
+      - check-success=mergify_test-ci-pr_any
+    actions:
+      merge:
+        method: rebase
+
+  # 4. Backports with conflict fixes: squash when green.
+  - name: squash merge fixed-up backports
+    conditions:
+      - label=merge-when-green
+      - "#approved-reviews-by>=1"
+      - head~=^mergify/bp/
+      - -label=conflicts
+      - "#commits>1"
+      - check-success=mergify_test-ci-pr_any
+    actions:
+      merge:
+        method: squash
+
+  # 5. Jenkins red: report and drop the request.
+  #    Keep the words "run tests" out of this message: they would re-trigger Jenkins.
+  - name: report Jenkins failure
+    conditions:
+      - label=merge-when-green
+      - check-failure=mergify_test-ci-pr_any
+    actions:
+      comment:
+        message: "Jenkins failed, not merging. Re-add the label to try again."
+      label:
+        remove: [merge-when-green]
